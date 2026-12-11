@@ -42,7 +42,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .pick{margin-bottom:8px}
 .trow{display:flex;gap:8px;margin-bottom:8px}.trow input{flex:1;min-width:0}.trm{width:46px;flex:none;border:1px solid var(--ln);background:#fff;border-radius:8px;font-size:16px;color:var(--mut)}
-#tecnico.err~.tecRows .trow:first-child input{outline:2px solid var(--bad)}
+#tecnico.err~#tecRows .prow:first-child .ti,#responsavel.err~#respRows .prow:first-child .ti{outline:2px solid var(--bad)}
+.prow{border:1px solid var(--ln);border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}.ochips{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}.ochips button{font:inherit;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--ln);background:#fff;color:var(--mut)}.ochips button.on{background:#FFF1EA;border-color:var(--o);color:#9A3412;font-weight:600}.pin{display:flex;gap:8px}.pin input{flex:1;min-width:0}.sug{display:none;border:1px solid var(--ln);border-radius:8px;margin-top:4px;max-height:260px;overflow:auto;background:#fff}.sug.show{display:block}.sug div{padding:10px;border-bottom:1px solid #eee;font-size:15px;cursor:pointer}.sug div:last-child{border-bottom:0}.sug small{color:var(--mut);margin-left:6px;font-size:12px}.sug .h{color:var(--mut);font-size:13px;cursor:default}
 .seg button{flex:1;min-width:48px;min-height:46px;border:1px solid var(--ln);background:#fff;border-radius:8px;font-size:16px;font-weight:600;color:var(--g)}
 .seg button.sel{background:var(--o);color:#fff;border-color:var(--o)}
 .seg.err{outline-offset:3px;border-radius:8px}
@@ -120,7 +121,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     <div><label class="f">Data do início (se outro dia)</label><input type="date" id="dataInicio"></div>
     <div><label class="f">Turno <i>*</i></label><div class="seg" id="turno" data-opts="T1,T2,T3,T4"></div></div>
     <div><label class="f">Letra <i>*</i></label><div class="seg" id="letra" data-opts="A,B,C,D,E,ADM"></div></div>
-    <div class="full"><label class="f">Supervisor / Técnico / Mantenedor <i>*</i></label><div id="tecBox"><select id="tecSel" class="pick"></select><input type="hidden" id="tecnico"><div class="tecRows" id="tecRows"></div><button type="button" class="btn sm" id="btnAddTec">+ Adicionar colaborador</button></div></div>
+    <div class="full"><label class="f">Supervisor / Técnico / Mantenedor <i>*</i></label><div id="tecBox"><input type="hidden" id="tecnico"><div id="tecRows"></div><button type="button" class="btn sm" id="btnAddTec">+ Adicionar colaborador</button></div></div>
   </div></div>
 
   <div class="sec"><h2>1. Falha apresentada <i style="color:var(--o);font-style:normal">*</i></h2><div class="in"><textarea id="falha" placeholder="O que o operador relatou / sintoma observado"></textarea></div></div>
@@ -151,7 +152,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
   </div></div>
 
   <div class="sec"><h2>7. Responsável pela liberação <i style="color:var(--o);font-style:normal">*</i></h2><div class="in grid">
-    <div class="full"><label class="f">Nome <i>*</i></label><select id="respSel" class="pick"></select><input type="text" id="responsavel" list="dlResp" autocomplete="off" autocapitalize="words" placeholder="Nome de quem liberou"></div>
+    <div class="full"><label class="f">Nome <i>*</i></label><div id="respBox"><input type="hidden" id="responsavel"><div id="respRows"></div></div></div>
   </div></div>
 </div>
 
@@ -284,25 +285,40 @@ function fillEquip(sel){const f=$('#frota').value,t=$('#tag');const g=parseTags(
 $('#frota').onchange=()=>{$('#frota').classList.remove('err');fillEquip('');saveDraft();if(!$('#tag').value)setTimeout(()=>$('#tag').focus(),50)};
 const lines=t=>(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function fillDl(){const cen0=LS.get('tecsCentral',[]).filter(x=>!String(x).trim().startsWith('#')).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?x.slice(i+1).trim():x.trim()});const fill=(id,arr)=>{$(id).innerHTML=[...new Set(arr)].sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('')};const cen=cen0;fill('#dlTec',cen.concat(lines(cfg.tecs)));fill('#dlResp',cen.concat(lines(cfg.resp),lines(cfg.tecs)));fillPick()}
-function tecSync(){const v=$$('#tecRows .ti').map(i=>i.value.trim()).filter(Boolean);$('#tecnico').value=v.join(', ');if(v.length)$('#tecnico').classList.remove('err');saveDraft()}
-function tecRow(val,focus){const d=document.createElement('div');d.className='trow';d.innerHTML='<input type="text" class="ti" list="dlTec" autocomplete="off" autocapitalize="words" placeholder="Nome do colaborador"><button type="button" class="trm" aria-label="Remover">✕</button>';const i=d.querySelector('input');i.value=val||'';i.oninput=tecSync;d.querySelector('.trm').onclick=()=>{if($$('#tecRows .trow').length>1)d.remove();else i.value='';tecSync()};$('#tecRows').appendChild(d);if(focus)i.focus();return i}
-function renderTec(){const v=($('#tecnico').value||'').split(',').map(x=>x.trim()).filter(Boolean);$('#tecRows').innerHTML='';(v.length?v:['']).forEach(n=>tecRow(n))}
-function pessoas(){return LS.get('tecsCentral',[]).filter(x=>!String(x).trim().startsWith('#')).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?{l:x.slice(0,i).trim().toUpperCase(),n:x.slice(i+1).trim()}:{l:'',n:x.trim()}}).filter(p=>p.n)}
+function normT(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
+function defO(){return segVal('letra')==='ADM'?'ADM':'L'}
+function oLab(o){const L=segVal('letra');return o==='L'?(L==='ADM'?'ADM':(L||'Letra')):o==='ADM'?'ADM':'Terceiro'}
+function listFor(o){const L=segVal('letra');const ps=pessoas();if(o==='L')return L&&L!=='ADM'?ps.filter(p=>p.l===L&&p.t!=='T'):[];if(o==='ADM')return ps.filter(p=>p.l==='ADM');return ps.filter(p=>p.l==='T'||(p.t==='T'&&p.l===L))}
+function pSync(box){const L=segVal('letra');const v=$$('#'+box+'Rows .prow').map(d=>{const n=d.querySelector('.ti').value.trim();return n?n+' ('+oLab(d.dataset.o)+')':''}).filter(Boolean);const h=$(box==='tec'?'#tecnico':'#responsavel');h.value=v.join(', ');if(v.length)h.classList.remove('err');saveDraft()}
+function pChips(d){const L=segVal('letra');d.querySelectorAll('.ochips button').forEach(b=>{if(b.dataset.o==='L'){b.textContent='Letra '+(L&&L!=='ADM'?L:'');b.style.display=L==='ADM'?'none':''}b.classList.toggle('on',b.dataset.o===(d.dataset.o==='L'&&L==='ADM'?'ADM':d.dataset.o))})}
+function pSug(d,show){const s=d.querySelector('.sug');if(!show){s.classList.remove('show');return}const L=segVal('letra'),o=d.dataset.o==='L'&&L==='ADM'?'ADM':d.dataset.o,q=normT(d.querySelector('.ti').value.trim());const all=listFor(o);let h='';if(o==='L'&&(!L||L==='ADM'))h='<div class="h">Escolha a letra do relatório acima</div>';else if(!all.length)h='<div class="h">Sem lista cadastrada – digite nome e sobrenome</div>';else{const m=all.filter(p=>!q||normT(p.n).includes(q)).sort((a,b)=>(a.t==='S'?0:1)-(b.t==='S'?0:1)||a.n.localeCompare(b.n,'pt')).slice(0,10);h=m.map(p=>`<div data-n="${p.n.replace(/"/g,'&quot;')}">${p.n.replace(/</g,'&lt;')}${p.t==='S'?'<small>supervisor</small>':p.t==='T'?'<small>terceiro</small>':''}</div>`).join('');if(!m.length)h='<div class="h">Não está na lista – o nome digitado será usado</div>'}s.innerHTML=h;s.classList.add('show')}
+function pRow(box,o,val,focus){const d=document.createElement('div');d.className='prow';d.dataset.o=o;d.innerHTML='<div class="ochips"><button type="button" data-o="L"></button><button type="button" data-o="ADM">ADM</button><button type="button" data-o="T">Terceiro</button></div><div class="pin"><input type="text" class="ti" autocomplete="off" autocapitalize="words" placeholder="Nome e sobrenome"><button type="button" class="trm" aria-label="Remover">✕</button></div><div class="sug"></div>';const i=d.querySelector('.ti');i.value=val||'';
+d.querySelectorAll('.ochips button').forEach(b=>b.onclick=()=>{d.dataset.o=b.dataset.o;pChips(d);pSync(box);i.focus();pSug(d,true)});
+i.oninput=()=>{pSync(box);pSug(d,true)};i.onfocus=()=>pSug(d,true);i.onblur=()=>setTimeout(()=>pSug(d,false),200);
+d.querySelector('.sug').addEventListener('pointerdown',e=>{const it=e.target.closest('[data-n]');if(!it)return;e.preventDefault();i.value=it.dataset.n;pSync(box);pSug(d,false);i.blur()});
+d.querySelector('.trm').onclick=()=>{if(box==='tec'&&$$('#tecRows .prow').length>1)d.remove();else i.value='';pSync(box)};
+pChips(d);$('#'+box+'Rows').appendChild(d);if(focus)i.focus();return d}
+function pRender(box){const raw=($(box==='tec'?'#tecnico':'#responsavel').value||'');const parts=raw.split(',').map(x=>x.trim()).filter(Boolean);$('#'+box+'Rows').innerHTML='';const items=parts.map(x=>{const m=x.match(/^(.*?)\s*\(([^()]+)\)$/);if(!m)return{n:x,o:defO()};const t=m[2].trim();return{n:m[1].trim(),o:t==='ADM'?'ADM':t==='Terceiro'?'T':'L'}});(items.length?(box==='tec'?items:[items[0]]):[{n:'',o:defO()}]).forEach(p=>pRow(box,p.o,p.n))}
+function pRefresh(){['tec','resp'].forEach(box=>{$$('#'+box+'Rows .prow').forEach(d=>{pChips(d)});if($$('#'+box+'Rows .prow').length)pSync(box)})}
+function tecRow(v,f){return pRow('tec',defO(),v,f)}
+function renderTec(){pRender('tec')}
+function renderResp(){pRender('resp')}
+function pessoas(){return LS.get('tecsCentral',[]).filter(x=>!String(x).trim().startsWith('#')).map(x=>{const a=String(x).split(';').map(y=>y.trim());return a.length>1?{l:a[0].toUpperCase(),n:a[1],t:(a[2]||'P').toUpperCase()}:{l:'',n:a[0],t:'P'}}).filter(p=>p.n)}
 function fillPick(){if(!$('#tecSel'))return;const L=segVal('letra');const ps=pessoas();const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');const grp=(lab,arr)=>arr.length?`<optgroup label="${lab}">`+arr.sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'</optgroup>':'';const by=l=>ps.filter(p=>p.l===l).map(p=>p.n);let h;if(!ps.length)h='<option value="">Lista de colaboradores ainda não carregada (abra o app com internet)</option>';else if(!L)h='<option value="">Selecione a letra acima para ver os nomes</option>';else h=`<option value="">Selecionar – letra ${L}${L==='ADM'?'':' e ADM'}…</option>`+grp(L==='ADM'?'ADM':'Letra '+L,by(L))+(L!=='ADM'?grp('ADM',by('ADM')):'')+grp('Sem letra',by(''));['#tecSel','#respSel'].forEach(id=>{$(id).innerHTML=h;$(id).disabled=!ps.length||!L;$(id).style.display=ps.length?'':'none'})}
-function onPick(){$('#tecSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const cur=$('#tecnico').value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$('#tecnico').value=cur.join(', ');renderTec();$('#tecnico').classList.remove('err');saveDraft()};$('#respSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;$('#responsavel').value=v;$('#responsavel').classList.remove('err');saveDraft()}}
+function onPick(){if(!$('#tecSel'))return;$('#tecSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const cur=$('#tecnico').value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$('#tecnico').value=cur.join(', ');renderTec();$('#tecnico').classList.remove('err');saveDraft()};$('#respSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;$('#responsavel').value=v;$('#responsavel').classList.remove('err');saveDraft()}}
 
 function learnName(field,val){if(!val)return;const k=field;const cur=lines(cfg[k]);let ch=false;val.split(/[,;/]| e /).map(x=>x.trim()).filter(x=>x.length>2).forEach(n=>{if(!cur.some(c=>c.toLowerCase()===n.toLowerCase())){cur.push(n);ch=true}});if(ch){cfg[k]=cur.join('\n');LS.set('cfg',cfg);fillDl()}}
 
 /* ---------- Form ---------- */
 const FIELDS=['tag','data','hora','inicio','dataInicio','tecnico','falha','diagnostico','servico','pendencias','responsavel','dataFim','horaFim'];
 let fotos=[], editId=null;
-function buildSeg(){$$('.seg').forEach(el=>{el.innerHTML=el.dataset.opts.split(',').map(o=>`<button type="button" data-v="${o}">${o}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));el.classList.remove('err');saveDraft();if(el.id==='letra')fillPick()}})}
+function buildSeg(){$$('.seg').forEach(el=>{el.innerHTML=el.dataset.opts.split(',').map(o=>`<button type="button" data-v="${o}">${o}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));el.classList.remove('err');saveDraft();if(el.id==='letra'){fillPick();pRefresh()}}})}
 const segVal=id=>{const b=$('#'+id+' button.sel');return b?b.dataset.v:''};
 const setSeg=(id,v)=>$$('#'+id+' button').forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
 $('#status').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#status button').forEach(x=>x.classList.toggle('sel',x===b));$('#status').classList.remove('err');toggleFim();saveDraft()};
 function toggleFim(){const lib=segVal('status')==='Liberado';$('#boxFim').classList.toggle('hide',!lib);if(lib&&!$('#dataFim').value){$('#dataFim').value=hoje();$('#horaFim').value=agora()}}
 function getForm(){const o={};FIELDS.forEach(f=>o[f]=$('#'+f).value.trim());o.turno=segVal('turno');o.letra=segVal('letra');o.status=segVal('status');o.frota=$('#frota').value;o.fotos=fotos;return o}
-function setForm(o){FIELDS.forEach(f=>{if(f!=='tag')$('#'+f).value=o[f]||''});$('#frota').value=o.frota||'';fillEquip(o.tag||'');setSeg('turno',o.turno);setSeg('letra',o.letra);fillPick();renderTec();setSeg('status',o.status);fotos=o.fotos||[];renderFotos();toggleFim()}
+function setForm(o){FIELDS.forEach(f=>{if(f!=='tag')$('#'+f).value=o[f]||''});$('#frota').value=o.frota||'';fillEquip(o.tag||'');setSeg('turno',o.turno);setSeg('letra',o.letra);fillPick();renderTec();renderResp();setSeg('status',o.status);fotos=o.fotos||[];renderFotos();toggleFim()}
 function novo(){editId=null;setForm({data:hoje(),hora:'',inicio:''});turnoAuto();kvSet('draft',null);LS.set('draftId',null)}
 function turnoAuto(){/* sem regra fixa de turno: usuário escolhe */}
 let dt;function saveDraft(){clearTimeout(dt);dt=setTimeout(()=>{kvSet('draft',getForm()).catch(()=>{});LS.set('draftId',editId)},400)}
@@ -320,7 +336,7 @@ $('#fotos').oninput=e=>{const i=e.target.dataset.l;if(i!=null){fotos[+i].leg=e.t
 /* ---------- Validação ---------- */
 function validar(o){const req=['frota','tag','data','hora','inicio','tecnico','falha','diagnostico','servico','responsavel'];let first=null;req.forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});['turno','letra','status'].forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});if(!o.fotos||!o.fotos.length){const bx=$('#fotos').closest('.in');bx.classList.add('err');first=first||bx}
  if(o.data&&o.hora&&o.inicio){const a=new Date(o.data+'T'+o.hora),b=new Date((o.dataInicio||o.data)+'T'+o.inicio);if(b<a){$('#inicio').classList.add('err');first=first||$('#inicio');toast('Início da atividade está antes da parada. Se começou no dia seguinte, preencha "Data do início".',4500);first.scrollIntoView({behavior:'smooth',block:'center'});return false}}
- if(first){if(first.id==='tecnico')first=$('#tecBox');first.scrollIntoView({behavior:'smooth',block:'center'});toast('Preencha os campos obrigatórios (*)');return false}return true}
+ if(first){if(first.id==='tecnico')first=$('#tecBox');if(first.id==='responsavel')first=$('#respBox');first.scrollIntoView({behavior:'smooth',block:'center'});toast('Preencha os campos obrigatórios (*)');return false}return true}
 
 /* ---------- PDF ---------- */
 function makePDF(r){
