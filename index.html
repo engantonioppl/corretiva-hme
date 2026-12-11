@@ -84,6 +84,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
 #modal p{margin:0 0 14px;color:var(--mut);font-size:14px}
 #modal .col{display:flex;flex-direction:column;gap:8px}
 .empty{padding:24px;text-align:center;color:var(--mut)}
+body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!important}
+#fila{max-width:860px;margin:12px auto 0;padding:0 14px;font-size:13px;color:var(--mut)}
+#fila span{display:inline-block;padding:6px 12px;border-radius:10px;background:#fff;border:1px solid var(--ln)}
+#fila span.p{border-color:var(--o);color:#B23A00;font-weight:600}
 </style>
 </head>
 <body>
@@ -99,6 +103,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
   <button data-tab="cfg">Ajustes</button>
 </nav>
 </div>
+<div id="fila"></div>
 
 <main>
 <!-- ===== NOVO ===== -->
@@ -152,7 +157,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn" id="btnCsv">Exportar planilha (CSV)</button>
   </div>
-  <div class="hint">Os relatórios ficam guardados neste aparelho até serem excluídos. "Pendente" = ainda não marcado como enviado.</div>
+  <div class="hint">"Na fila" = aguardando internet; sai sozinho quando houver sinal com o app aberto.</div>
 </div>
 
 <!-- ===== AJUSTES ===== -->
@@ -365,7 +370,9 @@ $('#btnGerar').onclick=async()=>{const o=getForm();if(!validar(o))return;
  editId=o.id;LS.set('draftId',editId);updPend();acoes(o,true);sync()};
 $('#btnLimpar').onclick=()=>modal('Limpar o formulário?','Os dados não salvos serão apagados. Relatórios já gerados continuam em "Relatórios".',[['Limpar','pri',()=>{novo();window.scrollTo(0,0)}],['Cancelar','',null]]);
 
-async function acoes(r,novoRel){
+const isAdmin=()=>LS.get('admin',false);
+function modalTec(r){novo();window.scrollTo(0,0);modal('Relatório salvo ✔',(navigator.onLine?'Enviando por e-mail para a supervisão…':'Sem internet agora. O relatório fica guardado no aparelho e é enviado sozinho quando houver sinal (com o app aberto).')+' O formulário foi limpo para o próximo relatório.',[['OK','pri',null]])}
+async function acoes(r,novoRel){if(!isAdmin())return modalTec(r);
  const blob=makePDF(r);const file=new File([blob],nomeArq(r),{type:'application/pdf'});
  const canShare=navigator.canShare&&navigator.canShare({files:[file]});
  const bts=[];
@@ -408,11 +415,11 @@ async function sync(){if(syncing||!cfg.url||!db)return;syncing=true;let n=0;
 $('#btnTeste').onclick=async()=>{const url=$('#cUrl').value.trim();if(!url)return toast('Preencha o endereço do fluxo');try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({teste:true,chave:$('#cChave').value.trim()})});let j={};try{j=await r.json()}catch(e){}toast(r.ok&&j.ok!==false?'Conexão OK ✓':'Fluxo respondeu HTTP '+r.status+(j.erro?' – '+j.erro:''),4000)}catch(e){toast(navigator.onLine?'Sem resposta. Confira o endereço e o cabeçalho CORS da Resposta do fluxo.':'Sem internet agora',4500)}};
 
 /* ---------- Histórico ---------- */
-async function updPend(){const all=await allRel();const n=all.filter(r=>!r.enviado).length;$('#npend').textContent=n?'('+n+')':''}
+async function updPend(){const all=await allRel();const n=all.filter(r=>!r.enviado).length;$('#npend').textContent=n?'('+n+')':'';$('#fila').innerHTML=n?'<span class="p">⏳ '+n+(n>1?' relatórios aguardando':' relatório aguardando')+' internet – envio automático</span>':(all.length?'<span>✓ Todos os relatórios enviados</span>':'')}
 const pill=r=>r.enviado?`<span class="pill e">${r.envio&&r.envio.auto?'Enviado ✓ auto':'Enviado'}</span>`:(r.envio&&r.envio.erro?'<span class="pill f" title="'+r.envio.erro.replace(/"/g,'')+'">Erro · nova tentativa</span>':`<span class="pill p">${cfg.url?'Na fila':'Pendente'}</span>`);
 async function renderLista(){const all=(await allRel()).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
  $('#lista').innerHTML=all.length?all.map(r=>`<div class="it ${r.enviado?'':'pz'}"><div class="d"><b>${r.tag} · ${br(r.data)} ${r.hora}</b><small>${r.status} · ${r.tecnico} · ${r.fotos.length} foto(s)</small></div>${pill(r)}<div class="acts"><button class="btn sm" data-a="abrir" data-id="${r.id}">Abrir</button></div></div>`).join(''):'<div class="empty">Nenhum relatório salvo ainda.</div>'}
-$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=await getRel(b.dataset.id);if(!r)return;
+$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=await getRel(b.dataset.id);if(!r)return;if(!isAdmin()){return modal(r.tag+' · '+br(r.data)+' '+r.hora,r.status+' · '+(r.enviado?'enviado por e-mail'+(r.envio&&r.envio.em?' em '+r.envio.em:''):'aguardando internet para enviar'+(r.envio&&r.envio.erro?' ('+r.envio.erro+')':'')),r.enviado?[['Fechar','',null]]:[['Tentar enviar agora','pri',()=>sync()],['Fechar','',null]])}
  modal(r.tag+' · '+br(r.data)+' '+r.hora,r.status+' · '+(r.enviado?'enviado'+(r.envio&&r.envio.em?' em '+r.envio.em:''):'pendente de envio')+(r.envio&&r.envio.erro?' · último erro: '+r.envio.erro:''),[
   ['📄 PDF / enviar','pri',()=>acoes(r,false)],
   ['✏ Editar','',()=>{editId=r.id;setForm(r);go('novo');window.scrollTo(0,0)}],
@@ -430,6 +437,7 @@ $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 const net=()=>{const e=$('#net');e.textContent=navigator.onLine?'online':'offline';e.classList.toggle('on',navigator.onLine)};
 addEventListener('online',()=>{net();sync()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(sync,60000);addEventListener('offline',net);
 
+(function(){let taps=0,tt;document.body.classList.toggle('admin',isAdmin());const lg=document.querySelector('header img');lg.addEventListener('click',()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,2500);if(taps<5)return;taps=0;if(isAdmin()){if(confirm('Sair do modo gestor?')){LS.set('admin',false);document.body.classList.remove('admin');go('novo')}}else{const p=prompt('Senha do gestor');if(p==='HME2026'){LS.set('admin',true);document.body.classList.add('admin');toast('Modo gestor ativado')}else if(p!==null)toast('Senha incorreta')}})})();
 (async()=>{buildSeg();fillTags();fillDl();net();
  try{await openDB();const dr=await kvGet('draft');if(dr&&(dr.tag||dr.falha||(dr.fotos&&dr.fotos.length))){editId=LS.get('draftId',null);setForm(dr);toast('Rascunho recuperado')}else novo();updPend();sync()}catch(e){toast('Armazenamento local indisponível neste navegador',5000);novo()}
  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
