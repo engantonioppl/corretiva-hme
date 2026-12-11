@@ -120,7 +120,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     <div><label class="f">Data do início (se outro dia)</label><input type="date" id="dataInicio"></div>
     <div><label class="f">Turno <i>*</i></label><div class="seg" id="turno" data-opts="T1,T2,T3,T4"></div></div>
     <div><label class="f">Letra <i>*</i></label><div class="seg" id="letra" data-opts="A,B,C,D,E,ADM"></div></div>
-    <div class="full"><label class="f">Técnico / Mantenedor <i>*</i></label><div id="tecBox"><select id="tecSel" class="pick"></select><input type="hidden" id="tecnico"><div class="tecRows" id="tecRows"></div><button type="button" class="btn sm" id="btnAddTec">+ Adicionar colaborador</button></div></div>
+    <div class="full"><label class="f">Supervisor / Técnico / Mantenedor <i>*</i></label><div id="tecBox"><select id="tecSel" class="pick"></select><input type="hidden" id="tecnico"><div class="tecRows" id="tecRows"></div><button type="button" class="btn sm" id="btnAddTec">+ Adicionar colaborador</button></div></div>
   </div></div>
 
   <div class="sec"><h2>1. Falha apresentada <i style="color:var(--o);font-style:normal">*</i></h2><div class="in"><textarea id="falha" placeholder="O que o operador relatou / sintoma observado"></textarea></div></div>
@@ -180,7 +180,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     <textarea id="cTags" style="min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea>
     <div class="hint">Uma linha por equipamento, no formato <b>Frota;TAG</b>. Ex.: <code>Jumbo;JMB-005</code></div>
   </div></div>
-  <div class="sec"><h2>Técnicos / mantenedores</h2><div class="in">
+  <div class="sec"><h2>Supervisores / técnicos / mantenedores</h2><div class="in">
     <textarea id="cTecs" style="min-height:140px" placeholder="Um nome por linha"></textarea>
     <div class="hint">Aparecem como sugestão ao digitar. Nomes novos digitados no formulário entram sozinhos.</div>
   </div></div>
@@ -334,7 +334,7 @@ function makePDF(r){
   d.setFontSize(9);d.text('Título:',ML+44,28.2);d.setFont('helvetica','normal');d.text('Relatório de Manutenção Corretiva – '+r.tag,ML+56,28.2,{maxWidth:CW-42-46-15});
   d.setFont('helvetica','bold');d.setFontSize(8.5);d.text('Área',ML+CW-44,24.4);d.text('Páginas',ML+CW-44,33);d.setFont('helvetica','normal');d.text('HME',ML+CW-11.5,24.4,{align:'center'});
   pages.push(d.getCurrentPageInfo().pageNumber)};
- const foot=()=>{d.setDrawColor(0);d.setLineWidth(.3);d.rect(ML,283,CW,7);d.setFontSize(8);d.setFont('helvetica','bold');d.text('Registro:',ML+2,287.6);d.setFont('helvetica','normal');d.text(r.id+'   ·   Técnico: '+r.tecnico,ML+16,287.6,{maxWidth:CW-60});d.setFont('helvetica','bold');d.text('GERADO EM: ',ML+CW-34,287.6,{align:'right'});d.setTextColor(...O);d.text(r.gerado,ML+CW-2,287.6,{align:'right'});d.setTextColor(0)};
+ const foot=()=>{d.setDrawColor(0);d.setLineWidth(.3);d.rect(ML,283,CW,7);d.setFontSize(8);d.setFont('helvetica','bold');d.text('Registro:',ML+2,287.6);d.setFont('helvetica','normal');d.text(r.id+'   ·   Equipe: '+r.tecnico,ML+16,287.6,{maxWidth:CW-60});d.setFont('helvetica','bold');d.text('GERADO EM: ',ML+CW-34,287.6,{align:'right'});d.setTextColor(...O);d.text(r.gerado,ML+CW-2,287.6,{align:'right'});d.setTextColor(0)};
  const newPage=()=>{d.addPage();head();y=TOP};
  const need=h=>{if(y+h>BOT)newPage()};
  const title=t=>{need(16);d.setFillColor(...BGT);d.rect(ML,y,CW,7,'F');d.setFont('helvetica','bold');d.setFontSize(9.5);d.setTextColor(...G);d.text(t,ML+2.5,y+4.9);d.setTextColor(0);y+=7};
@@ -350,7 +350,7 @@ function makePDF(r){
  const box=(x,yy,lab,on)=>{d.setDrawColor(80);d.rect(x,yy-3,3.4,3.4);if(on){d.setFillColor(...G);d.rect(x+.6,yy-2.4,2.2,2.2,'F')}d.setFontSize(9.5);d.setFont('helvetica',on?'bold':'normal');d.text(lab,x+4.8,yy)};
  d.setDrawColor(...LN);d.rect(ML,y,CW/2,11);d.rect(ML+CW/2,y,CW/2,11);d.setFont('helvetica','bold');d.setFontSize(7);d.setTextColor(110);d.text('TURNO',ML+2,y+3.6);d.text('LETRA',ML+CW/2+2,y+3.6);d.setTextColor(0);
  ['T1','T2','T3','T4'].forEach((t,i)=>box(ML+3+i*20,y+8.8,t,r.turno===t));['A','B','C','D','E','ADM'].forEach((t,i)=>box(ML+CW/2+3+i*14,y+8.8,t,r.letra===t));y+=11;
- cell(ML,CW,'Técnico / Mantenedor',r.tecnico,y);y+=15;
+ cell(ML,CW,'Supervisor / Técnico / Mantenedor',r.tecnico,y);y+=15;
  title('1. FALHA APRESENTADA');para(r.falha);
  title('2. DIAGNÓSTICO');para(r.diagnostico);
  title('3. SERVIÇO REALIZADO');para(r.servico);
@@ -369,7 +369,7 @@ function makePDF(r){
 
 const nomeArq=r=>`Corretiva_${r.tag}_${r.data.split('-').reverse().join('-')}_${r.hora.replace(':','h')}.pdf`;
 const assunto=r=>`Relatório de Manutenção Corretiva – ${r.tag} – ${br(r.data)} ${r.hora} – ${r.status}${r.rev?' – Rev. '+r.rev:''}`;
-function corpo(r){const st={'Liberado':'🟢','Em corretiva':'🔴','Em teste':'🟡','Acidente':'🚨'}[r.status]||'⚪';const ini=(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio;const lib=r.status==='Liberado'&&r.dataFim?' em '+br(r.dataFim)+' '+(r.horaFim||''):'';const n=(r.fotos||[]).length;return `*RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME*\nNexa Resources | Unidade Aripuanã\n\n🔧 *Equipamento:* ${r.tag}${r.frota?' ('+r.frota+')':''}\n📅 *Parada:* ${br(r.data)} às ${r.hora}\n▶️ *Início da atividade:* ${ini}\n🕐 *Turno / Letra:* ${r.turno} / ${r.letra}\n👷 *Técnico / Mantenedor:* ${r.tecnico}\n${st} *Status:* ${r.status}${lib}\n\n*1. Falha apresentada*\n${r.falha}\n\n*2. Diagnóstico*\n${r.diagnostico}\n\n*3. Serviço realizado*\n${r.servico}\n\n*4. Pendências e recomendações*\n${r.pendencias||'Sem pendências.'}\n\n✅ *Responsável pela liberação:* ${r.responsavel||'—'}\n📷 *Evidências:* ${n} foto(s) no PDF em anexo\n🆔 *Registro:* ${r.id}`}
+function corpo(r){const st={'Liberado':'🟢','Em corretiva':'🔴','Em teste':'🟡','Acidente':'🚨'}[r.status]||'⚪';const ini=(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio;const lib=r.status==='Liberado'&&r.dataFim?' em '+br(r.dataFim)+' '+(r.horaFim||''):'';const n=(r.fotos||[]).length;return `*RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME*\nNexa Resources | Unidade Aripuanã\n\n🔧 *Equipamento:* ${r.tag}${r.frota?' ('+r.frota+')':''}\n📅 *Parada:* ${br(r.data)} às ${r.hora}\n▶️ *Início da atividade:* ${ini}\n🕐 *Turno / Letra:* ${r.turno} / ${r.letra}\n👷 *Supervisor / Técnico / Mantenedor:* ${r.tecnico}\n${st} *Status:* ${r.status}${lib}\n\n*1. Falha apresentada*\n${r.falha}\n\n*2. Diagnóstico*\n${r.diagnostico}\n\n*3. Serviço realizado*\n${r.servico}\n\n*4. Pendências e recomendações*\n${r.pendencias||'Sem pendências.'}\n\n✅ *Responsável pela liberação:* ${r.responsavel||'—'}\n📷 *Evidências:* ${n} foto(s) no PDF em anexo\n🆔 *Registro:* ${r.id}`}
 
 /* ---------- Ações ---------- */
 let gerando=false;$('#btnGerar').onclick=async()=>{if(gerando)return;gerando=true;setTimeout(()=>gerando=false,2000);const o=getForm();if(!validar(o))return;
@@ -411,7 +411,7 @@ function emailHtml(r){const cor={'Liberado':'#2E8B57','Em corretiva':'#C0583A','
  const sec=(t,v)=>`<tr><td colspan="2" style="padding:14px 0 4px"><div style="background:#3B3B3A;color:#fff;font-size:12px;font-weight:bold;padding:5px 12px;border-radius:8px;text-transform:uppercase">${t}</div><div style="padding:8px 4px;font-size:14px;color:#2B2B2A">${escH(v)||'—'}</div></td></tr>`;
  return `<div style="font-family:Segoe UI,Arial,sans-serif;background:#fff;padding:0"><table cellpadding="0" cellspacing="0" style="width:100%;margin:0;background:#fff"><tr><td style="padding:16px 18px;border-bottom:3px solid #FF5000"><div style="font-size:18px;font-weight:bold;color:#3B3B3A">RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME</div><div style="font-size:12px;color:#6b6a67">Nexa Resources | Unidade Aripuanã</div></td></tr><tr><td style="padding:14px 18px">
  <div style="margin-bottom:10px"><span style="font-size:20px;font-weight:bold;color:#2B2B2A">${escH(r.tag)}</span> <span style="font-size:13px;color:#6b6a67">${escH(r.frota)}</span> <span style="display:inline-block;margin-left:8px;background:${cor};color:#fff;font-size:12px;font-weight:bold;padding:4px 10px;border-radius:10px">${escH(r.status)}${r.status==='Liberado'&&r.dataFim?' · '+br(r.dataFim)+' '+r.horaFim:''}</span></div>
- <table cellpadding="0" cellspacing="0" style="width:100%">${lin('Data / hora da parada',br(r.data)+' '+r.hora)}${lin('Início da atividade',(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio)}${lin('Turno / Letra',r.turno+' / '+r.letra)}${lin('Técnico / Mantenedor',escH(r.tecnico))}${lin('Responsável pela liberação',escH(r.responsavel)||'—')}
+ <table cellpadding="0" cellspacing="0" style="width:100%">${lin('Data / hora da parada',br(r.data)+' '+r.hora)}${lin('Início da atividade',(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio)}${lin('Turno / Letra',r.turno+' / '+r.letra)}${lin('Supervisor / Técnico / Mantenedor',escH(r.tecnico))}${lin('Responsável pela liberação',escH(r.responsavel)||'—')}
  ${sec('1. Falha apresentada',r.falha)}${sec('2. Diagnóstico',r.diagnostico)}${sec('3. Serviço realizado',r.servico)}${sec('4. Pendências e recomendações',r.pendencias||'Sem pendências.')}</table>
  <div style="font-size:12px;color:#6b6a67;margin-top:12px">Relatório completo com ${r.fotos.length} foto(s) no PDF em anexo. Registro ${escH(r.id)} · gerado em ${escH(r.gerado)}.</div><!--LINKFOTOS--></td></tr></table><div style="text-align:center;font-size:11px;color:#8a8986;margin-top:8px">E-mail automático – App Corretiva HME · Engenharia de Manutenção e Confiabilidade</div></div>`}
 const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
