@@ -371,8 +371,8 @@ function makePDF(r){
  title('2. DIAGNÓSTICO');para(r.diagnostico);
  title('3. SERVIÇO REALIZADO');para(r.servico);
  title('4. PENDÊNCIAS E RECOMENDAÇÕES');para(r.pendencias||'Sem pendências.');
- title('5. STATUS DO EQUIPAMENTO');need(12);d.setDrawColor(...LN);d.rect(ML,y,CW,11);
- [['Liberado',[46,139,87]],['Em corretiva',[192,88,58]],['Em teste',[212,160,23]],['Acidente',[139,26,26]]].forEach(([s,c],i)=>{const x=ML+4+i*(CW/4);const on=r.status===s;d.setDrawColor(...c);d.setLineWidth(.5);d.rect(x,y+3.6,4,4);if(on){d.setFillColor(...c);d.rect(x+.8,y+4.4,2.4,2.4,'F')}d.setLineWidth(.3);d.setTextColor(...c);d.setFont('helvetica',on?'bold':'normal');d.setFontSize(9);d.text(s+(on&&s==='Liberado'&&r.dataFim?' '+br(r.dataFim)+' '+r.horaFim:''),x+6,y+7.1);d.setTextColor(0)});y+=15;
+ title('5. STATUS DO EQUIPAMENTO');const two=r.status==='Liberado'&&r.dataFim,SH=two?15:11;need(SH+1);d.setDrawColor(...LN);d.rect(ML,y,CW,SH);
+ [['Liberado',[46,139,87]],['Em corretiva',[192,88,58]],['Em teste',[212,160,23]],['Acidente',[139,26,26]]].forEach(([s,c],i)=>{const x=ML+4+i*(CW/4);const on=r.status===s;d.setDrawColor(...c);d.setLineWidth(.5);d.rect(x,y+3.6,4,4);if(on){d.setFillColor(...c);d.rect(x+.8,y+4.4,2.4,2.4,'F')}d.setLineWidth(.3);d.setTextColor(...c);d.setFont('helvetica',on?'bold':'normal');d.setFontSize(9);d.text(s,x+6,y+7.1);if(on&&two&&s==='Liberado'){d.setFont('helvetica','normal');d.setFontSize(8);d.text('em '+br(r.dataFim)+' '+(r.horaFim||''),x+6,y+11.6)}d.setTextColor(0)});y+=SH+4;
  // Fotos
  need(7+(CW-6)/2*0.75+14);title('6. EVIDÊNCIAS FOTOGRÁFICAS');
  if(!r.fotos.length){para('Sem registro fotográfico.')}else{
