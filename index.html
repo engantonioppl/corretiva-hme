@@ -44,11 +44,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
 .seg button.sel{background:var(--o);color:#fff;border-color:var(--o)}
 .seg.err{outline-offset:3px;border-radius:8px}
 .st{display:grid;grid-template-columns:1fr;gap:8px}
-@media(min-width:520px){.st{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:520px){.st{grid-template-columns:repeat(2,1fr)}}@media(min-width:800px){.st{grid-template-columns:repeat(4,1fr)}}
 .st button{min-height:50px;border:1px solid var(--ln);background:#fff;border-radius:8px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
 .st button::before{content:"";width:14px;height:14px;border-radius:50%;background:currentColor}
-.st .s1{color:var(--ok)}.st .s2{color:var(--bad)}.st .s3{color:var(--warn)}
-.st button.sel{color:#fff}.st .s1.sel{background:var(--ok);border-color:var(--ok)}.st .s2.sel{background:var(--bad);border-color:var(--bad)}.st .s3.sel{background:var(--warn);border-color:var(--warn)}
+.st .s1{color:var(--ok)}.st .s2{color:var(--bad)}.st .s3{color:var(--warn)}.st .s4{color:#8B1A1A}
+.st button.sel{color:#fff}.st .s1.sel{background:var(--ok);border-color:var(--ok)}.st .s2.sel{background:var(--bad);border-color:var(--bad)}.st .s3.sel{background:var(--warn);border-color:var(--warn)}.st .s4.sel{background:#8B1A1A;border-color:#8B1A1A}
 .st button.sel::before{background:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--g);background:#fff;color:var(--g);font:inherit;font-weight:600;font-size:15px}
 .btn.pri{background:var(--o);border-color:var(--o);color:#fff}
@@ -130,6 +130,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
       <button class="s1" data-v="Liberado">Liberado</button>
       <button class="s2" data-v="Em corretiva">Em corretiva</button>
       <button class="s3" data-v="Em teste">Em teste</button>
+      <button class="s4" data-v="Acidente">Acidente</button>
     </div>
     <div id="boxFim" class="grid hide" style="margin-top:12px">
       <div><label class="f">Data da liberação</label><input type="date" id="dataFim"></div>
@@ -344,7 +345,7 @@ function makePDF(r){
  title('3. SERVIÇO REALIZADO');para(r.servico);
  title('4. PENDÊNCIAS E RECOMENDAÇÕES');para(r.pendencias||'Sem pendências.');
  title('5. STATUS DO EQUIPAMENTO');need(12);d.setDrawColor(...LN);d.rect(ML,y,CW,11);
- [['Liberado',[46,139,87]],['Em corretiva',[192,88,58]],['Em teste',[212,160,23]]].forEach(([s,c],i)=>{const x=ML+4+i*(CW/3);const on=r.status===s;d.setDrawColor(...c);d.setLineWidth(.5);d.rect(x,y+3.6,4,4);if(on){d.setFillColor(...c);d.rect(x+.8,y+4.4,2.4,2.4,'F')}d.setLineWidth(.3);d.setTextColor(...c);d.setFont('helvetica',on?'bold':'normal');d.setFontSize(10);d.text(s+(on&&s==='Liberado'&&r.dataFim?'  '+br(r.dataFim)+' '+r.horaFim:''),x+6,y+7.1);d.setTextColor(0)});y+=15;
+ [['Liberado',[46,139,87]],['Em corretiva',[192,88,58]],['Em teste',[212,160,23]],['Acidente',[139,26,26]]].forEach(([s,c],i)=>{const x=ML+4+i*(CW/4);const on=r.status===s;d.setDrawColor(...c);d.setLineWidth(.5);d.rect(x,y+3.6,4,4);if(on){d.setFillColor(...c);d.rect(x+.8,y+4.4,2.4,2.4,'F')}d.setLineWidth(.3);d.setTextColor(...c);d.setFont('helvetica',on?'bold':'normal');d.setFontSize(9);d.text(s+(on&&s==='Liberado'&&r.dataFim?' '+br(r.dataFim)+' '+r.horaFim:''),x+6,y+7.1);d.setTextColor(0)});y+=15;
  // Fotos
  need(7+(CW-6)/2*0.75+14);title('6. EVIDÊNCIAS FOTOGRÁFICAS');
  if(!r.fotos.length){para('Sem registro fotográfico.')}else{
@@ -357,7 +358,7 @@ function makePDF(r){
 
 const nomeArq=r=>`Corretiva_${r.tag}_${r.data.split('-').reverse().join('-')}_${r.hora.replace(':','h')}.pdf`;
 const assunto=r=>`Relatório de Manutenção Corretiva – ${r.tag} – ${br(r.data)} ${r.hora} – ${r.status}${r.rev?' – Rev. '+r.rev:''}`;
-function corpo(r){const st={'Liberado':'🟢','Em corretiva':'🔴','Em teste':'🟡'}[r.status]||'⚪';const ini=(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio;const lib=r.status==='Liberado'&&r.dataFim?' em '+br(r.dataFim)+' '+(r.horaFim||''):'';const n=(r.fotos||[]).length;return `*RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME*\nNexa Resources | Unidade Aripuanã\n\n🔧 *Equipamento:* ${r.tag}${r.frota?' ('+r.frota+')':''}\n📅 *Parada:* ${br(r.data)} às ${r.hora}\n▶️ *Início da atividade:* ${ini}\n🕐 *Turno / Letra:* ${r.turno} / ${r.letra}\n👷 *Técnico / Mantenedor:* ${r.tecnico}\n${st} *Status:* ${r.status}${lib}\n\n*1. Falha apresentada*\n${r.falha}\n\n*2. Diagnóstico*\n${r.diagnostico}\n\n*3. Serviço realizado*\n${r.servico}\n\n*4. Pendências e recomendações*\n${r.pendencias||'Sem pendências.'}\n\n✅ *Responsável pela liberação:* ${r.responsavel||'—'}\n📷 *Evidências:* ${n} foto(s) no PDF em anexo\n🆔 *Registro:* ${r.id}`}
+function corpo(r){const st={'Liberado':'🟢','Em corretiva':'🔴','Em teste':'🟡','Acidente':'🚨'}[r.status]||'⚪';const ini=(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio;const lib=r.status==='Liberado'&&r.dataFim?' em '+br(r.dataFim)+' '+(r.horaFim||''):'';const n=(r.fotos||[]).length;return `*RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME*\nNexa Resources | Unidade Aripuanã\n\n🔧 *Equipamento:* ${r.tag}${r.frota?' ('+r.frota+')':''}\n📅 *Parada:* ${br(r.data)} às ${r.hora}\n▶️ *Início da atividade:* ${ini}\n🕐 *Turno / Letra:* ${r.turno} / ${r.letra}\n👷 *Técnico / Mantenedor:* ${r.tecnico}\n${st} *Status:* ${r.status}${lib}\n\n*1. Falha apresentada*\n${r.falha}\n\n*2. Diagnóstico*\n${r.diagnostico}\n\n*3. Serviço realizado*\n${r.servico}\n\n*4. Pendências e recomendações*\n${r.pendencias||'Sem pendências.'}\n\n✅ *Responsável pela liberação:* ${r.responsavel||'—'}\n📷 *Evidências:* ${n} foto(s) no PDF em anexo\n🆔 *Registro:* ${r.id}`}
 
 /* ---------- Ações ---------- */
 let gerando=false;$('#btnGerar').onclick=async()=>{if(gerando)return;gerando=true;setTimeout(()=>gerando=false,2000);const o=getForm();if(!validar(o))return;
@@ -394,7 +395,7 @@ function modal(t,p,bts){const m=$('#modal');m.innerHTML=`<div class="box"><h3>${
 
 /* ---------- Envio automático ---------- */
 const escH=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-function emailHtml(r){const cor={'Liberado':'#2E8B57','Em corretiva':'#C0583A','Em teste':'#D4A017'}[r.status]||'#3B3B3A';
+function emailHtml(r){const cor={'Liberado':'#2E8B57','Em corretiva':'#C0583A','Em teste':'#D4A017','Acidente':'#8B1A1A'}[r.status]||'#3B3B3A';
  const lin=(a,b)=>`<tr><td style="padding:6px 10px;border-bottom:1px solid #E5E3E0;color:#6b6a67;font-size:12px;width:170px;text-transform:uppercase">${a}</td><td style="padding:6px 10px;border-bottom:1px solid #E5E3E0;font-size:14px;color:#2B2B2A">${b}</td></tr>`;
  const sec=(t,v)=>`<tr><td colspan="2" style="padding:14px 0 4px"><div style="background:#3B3B3A;color:#fff;font-size:12px;font-weight:bold;padding:5px 12px;border-radius:8px;text-transform:uppercase">${t}</div><div style="padding:8px 4px;font-size:14px;color:#2B2B2A">${escH(v)||'—'}</div></td></tr>`;
  return `<div style="font-family:Segoe UI,Arial,sans-serif;background:#fff;padding:0"><table cellpadding="0" cellspacing="0" style="width:100%;margin:0;background:#fff"><tr><td style="padding:16px 18px;border-bottom:3px solid #FF5000"><div style="font-size:18px;font-weight:bold;color:#3B3B3A">RELATÓRIO DE MANUTENÇÃO CORRETIVA – HME</div><div style="font-size:12px;color:#6b6a67">Nexa Resources | Unidade Aripuanã</div></td></tr><tr><td style="padding:14px 18px">
