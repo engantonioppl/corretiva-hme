@@ -118,7 +118,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     <div><label class="f">Data do início (se outro dia)</label><input type="date" id="dataInicio"></div>
     <div><label class="f">Turno <i>*</i></label><div class="seg" id="turno" data-opts="T1,T2,T3,T4"></div></div>
     <div><label class="f">Letra <i>*</i></label><div class="seg" id="letra" data-opts="A,B,C,D,E,ADM"></div></div>
-    <div class="full"><label class="f">Técnico / Mantenedor <i>*</i></label><select id="tecSel" class="pick"></select><input type="text" id="tecnico" list="dlTec" autocomplete="off" autocapitalize="words" placeholder="Escolha na lista acima (pode escolher vários) ou digite"></div>
+    <div class="full"><label class="f">Técnico / Mantenedor <i>*</i></label><select id="tecSel" class="pick"></select><input type="text" id="tecnico" list="dlTec" autocomplete="off" autocapitalize="words" placeholder="Nome (separe por vírgula se mais de um)"></div>
   </div></div>
 
   <div class="sec"><h2>1. Falha apresentada <i style="color:var(--o);font-style:normal">*</i></h2><div class="in"><textarea id="falha" placeholder="O que o operador relatou / sintoma observado"></textarea></div></div>
@@ -149,7 +149,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
   </div></div>
 
   <div class="sec"><h2>7. Responsável pela liberação <i style="color:var(--o);font-style:normal">*</i></h2><div class="in grid">
-    <div class="full"><label class="f">Nome <i>*</i></label><select id="respSel" class="pick"></select><input type="text" id="responsavel" list="dlResp" autocomplete="off" autocapitalize="words" placeholder="Escolha na lista acima ou digite"></div>
+    <div class="full"><label class="f">Nome <i>*</i></label><select id="respSel" class="pick"></select><input type="text" id="responsavel" list="dlResp" autocomplete="off" autocapitalize="words" placeholder="Nome de quem liberou"></div>
   </div></div>
 </div>
 
@@ -283,7 +283,7 @@ $('#frota').onchange=()=>{$('#frota').classList.remove('err');fillEquip('');save
 const lines=t=>(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function fillDl(){const cen0=LS.get('tecsCentral',[]).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?x.slice(i+1).trim():x.trim()});const fill=(id,arr)=>{$(id).innerHTML=[...new Set(arr)].sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('')};const cen=cen0;fill('#dlTec',cen.concat(lines(cfg.tecs)));fill('#dlResp',cen.concat(lines(cfg.resp),lines(cfg.tecs)));fillPick()}
 function pessoas(){return LS.get('tecsCentral',[]).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?{l:x.slice(0,i).trim().toUpperCase(),n:x.slice(i+1).trim()}:{l:'',n:x.trim()}}).filter(p=>p.n)}
-function fillPick(){if(!$('#tecSel'))return;const L=segVal('letra');const ps=pessoas();const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');const grp=(lab,arr)=>arr.length?`<optgroup label="${lab}">`+arr.sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'</optgroup>':'';const by=l=>ps.filter(p=>p.l===l).map(p=>p.n);let h;if(!ps.length)h='<option value="">Lista de colaboradores ainda não carregada (abra o app com internet)</option>';else if(!L)h='<option value="">Selecione a letra acima para ver os nomes</option>';else h=`<option value="">Selecionar – letra ${L}${L==='ADM'?'':' e ADM'}…</option>`+grp(L==='ADM'?'ADM':'Letra '+L,by(L))+(L!=='ADM'?grp('ADM',by('ADM')):'')+grp('Sem letra',by(''));['#tecSel','#respSel'].forEach(id=>{$(id).innerHTML=h;$(id).disabled=!ps.length||!L})}
+function fillPick(){if(!$('#tecSel'))return;const L=segVal('letra');const ps=pessoas();const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');const grp=(lab,arr)=>arr.length?`<optgroup label="${lab}">`+arr.sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'</optgroup>':'';const by=l=>ps.filter(p=>p.l===l).map(p=>p.n);let h;if(!ps.length)h='<option value="">Lista de colaboradores ainda não carregada (abra o app com internet)</option>';else if(!L)h='<option value="">Selecione a letra acima para ver os nomes</option>';else h=`<option value="">Selecionar – letra ${L}${L==='ADM'?'':' e ADM'}…</option>`+grp(L==='ADM'?'ADM':'Letra '+L,by(L))+(L!=='ADM'?grp('ADM',by('ADM')):'')+grp('Sem letra',by(''));['#tecSel','#respSel'].forEach(id=>{$(id).innerHTML=h;$(id).disabled=!ps.length||!L;$(id).style.display=ps.length?'':'none'})}
 function onPick(){$('#tecSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const cur=$('#tecnico').value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$('#tecnico').value=cur.join(', ');$('#tecnico').classList.remove('err');saveDraft()};$('#respSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;$('#responsavel').value=v;$('#responsavel').classList.remove('err');saveDraft()}}
 
 function learnName(field,val){if(!val)return;const k=field;const cur=lines(cfg[k]);let ch=false;val.split(/[,;/]| e /).map(x=>x.trim()).filter(x=>x.length>2).forEach(n=>{if(!cur.some(c=>c.toLowerCase()===n.toLowerCase())){cur.push(n);ch=true}});if(ch){cfg[k]=cur.join('\n');LS.set('cfg',cfg);fillDl()}}
