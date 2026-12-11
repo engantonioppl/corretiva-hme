@@ -360,12 +360,14 @@ const assunto=r=>`Relatório de Manutenção Corretiva – ${r.tag} – ${br(r.d
 function corpo(r){return `Segue relatório de manutenção corretiva.\n\nTAG: ${r.tag}${r.frota?' ('+r.frota+')':''}\nParada: ${br(r.data)} ${r.hora}\nInício da atividade: ${(r.dataInicio&&r.dataInicio!==r.data?br(r.dataInicio)+' ':'')+r.inicio}\nTurno/Letra: ${r.turno} / ${r.letra}\nTécnico: ${r.tecnico}\nStatus: ${r.status}${r.status==='Liberado'&&r.dataFim?' em '+br(r.dataFim)+' '+r.horaFim:''}\n\nFalha: ${r.falha}\nDiagnóstico: ${r.diagnostico}\nServiço: ${r.servico}\nPendências: ${r.pendencias||'—'}\n\nResponsável pela liberação: ${r.responsavel||'—'}\nRegistro: ${r.id}`}
 
 /* ---------- Ações ---------- */
-$('#btnGerar').onclick=async()=>{const o=getForm();if(!validar(o))return;
+let gerando=false;$('#btnGerar').onclick=async()=>{if(gerando)return;gerando=true;setTimeout(()=>gerando=false,2000);const o=getForm();if(!validar(o))return;
  const g=new Date();o.gerado=pad(g.getDate())+'/'+pad(g.getMonth()+1)+'/'+g.getFullYear()+' '+agora();
  o.id=editId||(o.tag+'-'+o.data.replace(/-/g,'')+'-'+o.hora.replace(':',''));
  const old=editId?await getRel(editId):await getRel(o.id);
- if(old&&!editId){o.id+='-'+Date.now().toString().slice(-4)}
- o.enviado=false;o.envio=null;o.rev=old&&editId?(old.rev||0)+1:0;o.criado=old&&editId?old.criado:Date.now();
+ if(old&&!editId){return modal('Relatório já existe','Já existe um relatório de '+o.tag+' com parada em '+br(o.data)+' '+o.hora+' ('+(old.enviado?'já enviado':'na fila para envio')+'). Ele não será salvo nem enviado de novo.',[['Limpar formulário','pri',()=>{novo();window.scrollTo(0,0)}],['Voltar','',null]])}
+ const assin=x=>JSON.stringify(FIELDS.concat(['turno','letra','status']).map(k=>x[k]||''))+'|'+(x.fotos||[]).map(f=>f.src.length+(f.leg||'')).join(',');
+ if(old&&editId&&assin(old)===assin(o)){return modal('Sem alterações','Este relatório já foi gerado e não mudou. Nada será enviado de novo.',[['OK','pri',null]])}
+ o.enviado=false;o.envio=null;o.rev=old&&editId?(old.rev||0)+(old.enviado?1:0):0;o.criado=old&&editId?old.criado:Date.now();
  await putRel(o);learnName('tecs',o.tecnico);learnName('resp',o.responsavel);
  editId=o.id;LS.set('draftId',editId);updPend();acoes(o,true);sync()};
 $('#btnLimpar').onclick=()=>modal('Limpar o formulário?','Os dados não salvos serão apagados. Relatórios já gerados continuam em "Relatórios".',[['Limpar','pri',()=>{novo();window.scrollTo(0,0)}],['Cancelar','',null]]);
@@ -403,7 +405,7 @@ const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(St
 const agoraBR=()=>{const g=new Date();return pad(g.getDate())+'/'+pad(g.getMonth()+1)+'/'+g.getFullYear()+' '+agora()};
 let syncing=false;
 async function sync(){if(syncing||!cfg.url||!db)return;syncing=true;let n=0;
- try{const fila=(await allRel()).filter(r=>!r.enviado).sort((a,b)=>a.criado-b.criado);
+ try{const fila=(await allRel()).filter(r=>!r.enviado&&r.id!==editId).sort((a,b)=>a.criado-b.criado);
   for(const r of fila){const corpoReq={chave:cfg.chave,id:r.id,envioId:r.id+'_R'+(r.rev||0),revisao:r.rev||0,tag:r.tag,frota:r.frota,data:br(r.data),hora:r.hora,dataInicio:br(r.dataInicio||r.data),inicio:r.inicio,turno:r.turno,letra:r.letra,tecnico:r.tecnico,falha:r.falha,diagnostico:r.diagnostico,servico:r.servico,pendencias:r.pendencias,status:r.status,dataLiberacao:br(r.dataFim),horaLiberacao:r.horaFim||'',responsavel:r.responsavel,qtdFotos:r.fotos.length,gerado:r.gerado,para:cfg.para,cc:cfg.cc,assunto:assunto(r),html:emailHtml(r),nomeArquivo:nomeArq(r),pdfBase64:await b64(makePDF(r))};
    let erro=null;try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),60000);
     const resp=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(corpoReq),signal:ctl.signal});clearTimeout(t);
@@ -419,7 +421,7 @@ async function updPend(){const all=await allRel();const n=all.filter(r=>!r.envia
 const pill=r=>r.enviado?`<span class="pill e">${r.envio&&r.envio.auto?'Enviado ✓ auto':'Enviado'}</span>`:(r.envio&&r.envio.erro?'<span class="pill f" title="'+r.envio.erro.replace(/"/g,'')+'">Erro · nova tentativa</span>':`<span class="pill p">${cfg.url?'Na fila':'Pendente'}</span>`);
 async function renderLista(){const all=(await allRel()).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
  $('#lista').innerHTML=all.length?all.map(r=>`<div class="it ${r.enviado?'':'pz'}"><div class="d"><b>${r.tag} · ${br(r.data)} ${r.hora}</b><small>${r.status} · ${r.tecnico} · ${r.fotos.length} foto(s)</small></div>${pill(r)}<div class="acts"><button class="btn sm" data-a="abrir" data-id="${r.id}">Abrir</button></div></div>`).join(''):'<div class="empty">Nenhum relatório salvo ainda.</div>'}
-$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=await getRel(b.dataset.id);if(!r)return;if(!isAdmin()){return modal(r.tag+' · '+br(r.data)+' '+r.hora,r.status+' · '+(r.enviado?'enviado por e-mail'+(r.envio&&r.envio.em?' em '+r.envio.em:''):'aguardando internet para enviar'+(r.envio&&r.envio.erro?' ('+r.envio.erro+')':'')),r.enviado?[['Fechar','',null]]:[['Tentar enviar agora','pri',()=>sync()],['Fechar','',null]])}
+$('#lista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const r=await getRel(b.dataset.id);if(!r)return;if(!isAdmin()){return modal(r.tag+' · '+br(r.data)+' '+r.hora,r.status+' · '+(r.enviado?'enviado por e-mail'+(r.envio&&r.envio.em?' em '+r.envio.em:''):'aguardando internet para enviar'+(r.envio&&r.envio.erro?' ('+r.envio.erro+')':'')),r.enviado?[['Fechar','',null]]:[['✏ Editar','',()=>{editId=r.id;setForm(r);go('novo');window.scrollTo(0,0);toast('Editando o relatório da fila. Ao gerar, ele substitui o anterior.',3500)}],['Tentar enviar agora','pri',()=>sync()],['Fechar','',null]])}
  modal(r.tag+' · '+br(r.data)+' '+r.hora,r.status+' · '+(r.enviado?'enviado'+(r.envio&&r.envio.em?' em '+r.envio.em:''):'pendente de envio')+(r.envio&&r.envio.erro?' · último erro: '+r.envio.erro:''),[
   ['📄 PDF / enviar','pri',()=>acoes(r,false)],
   ['✏ Editar','',()=>{editId=r.id;setForm(r);go('novo');window.scrollTo(0,0)}],
