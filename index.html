@@ -351,7 +351,7 @@ function makePDF(r){
   const gap=6,cw=(CW-gap)/2,ch=cw*0.75;let col=0;y+=2;
   r.fotos.forEach((p,i)=>{if(col===0)need(ch+10);const x=ML+col*(cw+gap);const k=Math.min(cw/p.w,ch/p.h);const iw=p.w*k,ih=p.h*k;d.setDrawColor(...LN);d.rect(x,y,cw,ch);d.addImage(p.src,'JPEG',x+(cw-iw)/2,y+(ch-ih)/2,iw,ih);d.setFontSize(8.5);d.setFont('helvetica','normal');d.text(d.splitTextToSize('Figura '+(i+1)+(p.leg?': '+p.leg:''),cw)[0],x+cw/2,y+ch+4,{align:'center'});
    if(col===1||i===r.fotos.length-1){y+=ch+9;col=0}else col=1});y+=2}
- need(27);title('7. RESPONSÁVEL PELA LIBERAÇÃO');d.setDrawColor(...LN);d.rect(ML,y,CW,16);d.setFontSize(10);d.setFont('helvetica','normal');d.text(r.responsavel||'—',ML+3,y+6.5);d.setDrawColor(120);d.line(ML+CW-75,y+11.5,ML+CW-5,y+11.5);d.setFontSize(7.5);d.setTextColor(110);d.text('Assinatura',ML+CW-40,y+14.6,{align:'center'});d.setTextColor(0);
+ need(22);title('7. RESPONSÁVEL PELA LIBERAÇÃO');d.setDrawColor(...LN);d.rect(ML,y,CW,11);d.setFontSize(10);d.setFont('helvetica','normal');d.text(r.responsavel||'—',ML+3,y+7);
  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(8.5);d.text(i+' / '+n,ML+CW-11.5,33,{align:'center'});foot()}
  return d.output('blob')}
 
