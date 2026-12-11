@@ -41,6 +41,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--o);outline-offse
 .err{outline:2px solid var(--bad)!important}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .pick{margin-bottom:8px}
+.trow{display:flex;gap:8px;margin-bottom:8px}.trow input{flex:1;min-width:0}.trm{width:46px;flex:none;border:1px solid var(--ln);background:#fff;border-radius:8px;font-size:16px;color:var(--mut)}
+#tecnico.err~.tecRows .trow:first-child input{outline:2px solid var(--bad)}
 .seg button{flex:1;min-width:48px;min-height:46px;border:1px solid var(--ln);background:#fff;border-radius:8px;font-size:16px;font-weight:600;color:var(--g)}
 .seg button.sel{background:var(--o);color:#fff;border-color:var(--o)}
 .seg.err{outline-offset:3px;border-radius:8px}
@@ -118,7 +120,7 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     <div><label class="f">Data do início (se outro dia)</label><input type="date" id="dataInicio"></div>
     <div><label class="f">Turno <i>*</i></label><div class="seg" id="turno" data-opts="T1,T2,T3,T4"></div></div>
     <div><label class="f">Letra <i>*</i></label><div class="seg" id="letra" data-opts="A,B,C,D,E,ADM"></div></div>
-    <div class="full"><label class="f">Técnico / Mantenedor <i>*</i></label><select id="tecSel" class="pick"></select><input type="text" id="tecnico" list="dlTec" autocomplete="off" autocapitalize="words" placeholder="Nome (separe por vírgula se mais de um)"></div>
+    <div class="full"><label class="f">Técnico / Mantenedor <i>*</i></label><div id="tecBox"><select id="tecSel" class="pick"></select><input type="hidden" id="tecnico"><div class="tecRows" id="tecRows"></div><button type="button" class="btn sm" id="btnAddTec">+ Adicionar colaborador</button></div></div>
   </div></div>
 
   <div class="sec"><h2>1. Falha apresentada <i style="color:var(--o);font-style:normal">*</i></h2><div class="in"><textarea id="falha" placeholder="O que o operador relatou / sintoma observado"></textarea></div></div>
@@ -282,9 +284,12 @@ function fillEquip(sel){const f=$('#frota').value,t=$('#tag');const g=parseTags(
 $('#frota').onchange=()=>{$('#frota').classList.remove('err');fillEquip('');saveDraft();if(!$('#tag').value)setTimeout(()=>$('#tag').focus(),50)};
 const lines=t=>(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
 function fillDl(){const cen0=LS.get('tecsCentral',[]).filter(x=>!String(x).trim().startsWith('#')).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?x.slice(i+1).trim():x.trim()});const fill=(id,arr)=>{$(id).innerHTML=[...new Set(arr)].sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('')};const cen=cen0;fill('#dlTec',cen.concat(lines(cfg.tecs)));fill('#dlResp',cen.concat(lines(cfg.resp),lines(cfg.tecs)));fillPick()}
+function tecSync(){const v=$$('#tecRows .ti').map(i=>i.value.trim()).filter(Boolean);$('#tecnico').value=v.join(', ');if(v.length)$('#tecnico').classList.remove('err');saveDraft()}
+function tecRow(val,focus){const d=document.createElement('div');d.className='trow';d.innerHTML='<input type="text" class="ti" list="dlTec" autocomplete="off" autocapitalize="words" placeholder="Nome do colaborador"><button type="button" class="trm" aria-label="Remover">✕</button>';const i=d.querySelector('input');i.value=val||'';i.oninput=tecSync;d.querySelector('.trm').onclick=()=>{if($$('#tecRows .trow').length>1)d.remove();else i.value='';tecSync()};$('#tecRows').appendChild(d);if(focus)i.focus();return i}
+function renderTec(){const v=($('#tecnico').value||'').split(',').map(x=>x.trim()).filter(Boolean);$('#tecRows').innerHTML='';(v.length?v:['']).forEach(n=>tecRow(n))}
 function pessoas(){return LS.get('tecsCentral',[]).filter(x=>!String(x).trim().startsWith('#')).map(x=>{x=String(x);const i=x.indexOf(';');return i>0?{l:x.slice(0,i).trim().toUpperCase(),n:x.slice(i+1).trim()}:{l:'',n:x.trim()}}).filter(p=>p.n)}
 function fillPick(){if(!$('#tecSel'))return;const L=segVal('letra');const ps=pessoas();const esc=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');const grp=(lab,arr)=>arr.length?`<optgroup label="${lab}">`+arr.sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+'</optgroup>':'';const by=l=>ps.filter(p=>p.l===l).map(p=>p.n);let h;if(!ps.length)h='<option value="">Lista de colaboradores ainda não carregada (abra o app com internet)</option>';else if(!L)h='<option value="">Selecione a letra acima para ver os nomes</option>';else h=`<option value="">Selecionar – letra ${L}${L==='ADM'?'':' e ADM'}…</option>`+grp(L==='ADM'?'ADM':'Letra '+L,by(L))+(L!=='ADM'?grp('ADM',by('ADM')):'')+grp('Sem letra',by(''));['#tecSel','#respSel'].forEach(id=>{$(id).innerHTML=h;$(id).disabled=!ps.length||!L;$(id).style.display=ps.length?'':'none'})}
-function onPick(){$('#tecSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const cur=$('#tecnico').value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$('#tecnico').value=cur.join(', ');$('#tecnico').classList.remove('err');saveDraft()};$('#respSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;$('#responsavel').value=v;$('#responsavel').classList.remove('err');saveDraft()}}
+function onPick(){$('#tecSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const cur=$('#tecnico').value.split(',').map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$('#tecnico').value=cur.join(', ');renderTec();$('#tecnico').classList.remove('err');saveDraft()};$('#respSel').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;$('#responsavel').value=v;$('#responsavel').classList.remove('err');saveDraft()}}
 
 function learnName(field,val){if(!val)return;const k=field;const cur=lines(cfg[k]);let ch=false;val.split(/[,;/]| e /).map(x=>x.trim()).filter(x=>x.length>2).forEach(n=>{if(!cur.some(c=>c.toLowerCase()===n.toLowerCase())){cur.push(n);ch=true}});if(ch){cfg[k]=cur.join('\n');LS.set('cfg',cfg);fillDl()}}
 
@@ -297,7 +302,7 @@ const setSeg=(id,v)=>$$('#'+id+' button').forEach(b=>b.classList.toggle('sel',b.
 $('#status').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#status button').forEach(x=>x.classList.toggle('sel',x===b));$('#status').classList.remove('err');toggleFim();saveDraft()};
 function toggleFim(){const lib=segVal('status')==='Liberado';$('#boxFim').classList.toggle('hide',!lib);if(lib&&!$('#dataFim').value){$('#dataFim').value=hoje();$('#horaFim').value=agora()}}
 function getForm(){const o={};FIELDS.forEach(f=>o[f]=$('#'+f).value.trim());o.turno=segVal('turno');o.letra=segVal('letra');o.status=segVal('status');o.frota=$('#frota').value;o.fotos=fotos;return o}
-function setForm(o){FIELDS.forEach(f=>{if(f!=='tag')$('#'+f).value=o[f]||''});$('#frota').value=o.frota||'';fillEquip(o.tag||'');setSeg('turno',o.turno);setSeg('letra',o.letra);fillPick();setSeg('status',o.status);fotos=o.fotos||[];renderFotos();toggleFim()}
+function setForm(o){FIELDS.forEach(f=>{if(f!=='tag')$('#'+f).value=o[f]||''});$('#frota').value=o.frota||'';fillEquip(o.tag||'');setSeg('turno',o.turno);setSeg('letra',o.letra);fillPick();renderTec();setSeg('status',o.status);fotos=o.fotos||[];renderFotos();toggleFim()}
 function novo(){editId=null;setForm({data:hoje(),hora:'',inicio:''});turnoAuto();kvSet('draft',null);LS.set('draftId',null)}
 function turnoAuto(){/* sem regra fixa de turno: usuário escolhe */}
 let dt;function saveDraft(){clearTimeout(dt);dt=setTimeout(()=>{kvSet('draft',getForm()).catch(()=>{});LS.set('draftId',editId)},400)}
@@ -315,7 +320,7 @@ $('#fotos').oninput=e=>{const i=e.target.dataset.l;if(i!=null){fotos[+i].leg=e.t
 /* ---------- Validação ---------- */
 function validar(o){const req=['frota','tag','data','hora','inicio','tecnico','falha','diagnostico','servico','responsavel'];let first=null;req.forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});['turno','letra','status'].forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});if(!o.fotos||!o.fotos.length){const bx=$('#fotos').closest('.in');bx.classList.add('err');first=first||bx}
  if(o.data&&o.hora&&o.inicio){const a=new Date(o.data+'T'+o.hora),b=new Date((o.dataInicio||o.data)+'T'+o.inicio);if(b<a){$('#inicio').classList.add('err');first=first||$('#inicio');toast('Início da atividade está antes da parada. Se começou no dia seguinte, preencha "Data do início".',4500);first.scrollIntoView({behavior:'smooth',block:'center'});return false}}
- if(first){first.scrollIntoView({behavior:'smooth',block:'center'});toast('Preencha os campos obrigatórios (*)');return false}return true}
+ if(first){if(first.id==='tecnico')first=$('#tecBox');first.scrollIntoView({behavior:'smooth',block:'center'});toast('Preencha os campos obrigatórios (*)');return false}return true}
 
 /* ---------- PDF ---------- */
 function makePDF(r){
@@ -452,7 +457,7 @@ addEventListener('online',()=>{net();sync()});document.addEventListener('visibil
 (function(){let taps=0,tt;document.body.classList.toggle('admin',isAdmin());const lg=document.querySelector('header img');lg.addEventListener('click',()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,2500);if(taps<5)return;taps=0;if(isAdmin()){if(confirm('Sair do modo gestor?')){LS.set('admin',false);document.body.classList.remove('admin');go('novo')}}else{const p=prompt('Senha do gestor');if(p==='HME2026'){LS.set('admin',true);document.body.classList.add('admin');toast('Modo gestor ativado')}else if(p!==null)toast('Senha incorreta')}})})();
 function puxaTecs(){if(!cfg.url||!navigator.onLine)return;fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({teste:true,chave:cfg.chave})}).then(r=>r.json()).then(j=>{if(Array.isArray(j.tecnicos)){LS.set('tecsCentral',j.tecnicos.map(x=>String(x).trim()).filter(Boolean));fillDl()}}).catch(()=>{})}
 addEventListener('online',puxaTecs);setTimeout(puxaTecs,1500);
-(async()=>{buildSeg();onPick();fillTags();fillDl();net();
+(async()=>{buildSeg();onPick();$('#btnAddTec').onclick=()=>tecRow('',true);fillTags();fillDl();net();
  try{await openDB();const dr=await kvGet('draft');if(dr&&(dr.tag||dr.falha||(dr.fotos&&dr.fotos.length))){editId=LS.get('draftId',null);setForm(dr);toast('Rascunho recuperado')}else novo();updPend();sync()}catch(e){toast('Armazenamento local indisponível neste navegador',5000);novo()}
  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
