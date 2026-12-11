@@ -137,17 +137,17 @@ body:not(.admin) nav button[data-tab=cfg],body:not(.admin) #btnCsv{display:none!
     </div>
   </div></div>
 
-  <div class="sec"><h2>6. Evidências fotográficas</h2><div class="in">
+  <div class="sec"><h2>6. Evidências fotográficas <i style="color:var(--o);font-style:normal">*</i></h2><div class="in">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <label class="btn dk" style="flex:1">📷 Tirar foto<input type="file" accept="image/*" capture="environment" id="fCam" class="hide"></label>
       <label class="btn" style="flex:1">🖼 Galeria<input type="file" accept="image/*" multiple id="fGal" class="hide"></label>
     </div>
-    <div class="hint">Até 12 fotos. Elas são reduzidas automaticamente para o PDF ficar leve no e-mail.</div>
+    <div class="hint">Obrigatório: pelo menos 1 foto (até 12).</div>
     <div class="fotos" id="fotos"></div>
   </div></div>
 
-  <div class="sec"><h2>7. Responsável pela liberação</h2><div class="in grid">
-    <div class="full"><label class="f">Nome</label><input type="text" id="responsavel" list="dlResp" autocomplete="off" autocapitalize="words"></div>
+  <div class="sec"><h2>7. Responsável pela liberação <i style="color:var(--o);font-style:normal">*</i></h2><div class="in grid">
+    <div class="full"><label class="f">Nome <i>*</i></label><input type="text" id="responsavel" list="dlResp" autocomplete="off" autocapitalize="words"></div>
   </div></div>
 </div>
 
@@ -298,7 +298,7 @@ document.addEventListener('input',e=>{if(e.target.closest('#tab-novo')){e.target
 
 /* ---------- Fotos ---------- */
 function resize(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=1280;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);const k2=Math.min(1,2560/Math.max(im.naturalWidth,im.naturalHeight));const c2=document.createElement('canvas');c2.width=Math.round(im.naturalWidth*k2);c2.height=Math.round(im.naturalHeight*k2);c2.getContext('2d').drawImage(im,0,0,c2.width,c2.height);res({src:c.toDataURL('image/jpeg',.72),w,h,leg:'',hi:c2.toDataURL('image/jpeg',.85)})};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
-async function addFiles(fl){for(const f of fl){if(fotos.length>=12){toast('Limite de 12 fotos');break}try{fotos.push(await resize(f))}catch(e){toast('Não foi possível ler uma imagem')}}renderFotos();saveDraft()}
+async function addFiles(fl){for(const f of fl){if(fotos.length>=12){toast('Limite de 12 fotos');break}try{fotos.push(await resize(f))}catch(e){toast('Não foi possível ler uma imagem')}}renderFotos();saveDraft();if(fotos.length)$('#fotos').closest('.in').classList.remove('err')}
 $('#fCam').onchange=e=>{const a=[...e.target.files];e.target.value='';addFiles(a)};
 $('#fGal').onchange=e=>{const a=[...e.target.files];e.target.value='';addFiles(a)};
 function renderFotos(){$('#fotos').innerHTML=fotos.map((p,i)=>`<div class="foto"><img src="${p.src}"><button class="x" data-i="${i}">×</button><input data-l="${i}" placeholder="Legenda (opcional)" value="${(p.leg||'').replace(/"/g,'&quot;')}"></div>`).join('')}
@@ -306,7 +306,7 @@ $('#fotos').onclick=e=>{const i=e.target.dataset.i;if(i!=null){fotos.splice(+i,1
 $('#fotos').oninput=e=>{const i=e.target.dataset.l;if(i!=null){fotos[+i].leg=e.target.value}};
 
 /* ---------- Validação ---------- */
-function validar(o){const req=['frota','tag','data','hora','inicio','tecnico','falha','diagnostico','servico'];let first=null;req.forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});['turno','letra','status'].forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});
+function validar(o){const req=['frota','tag','data','hora','inicio','tecnico','falha','diagnostico','servico','responsavel'];let first=null;req.forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});['turno','letra','status'].forEach(f=>{if(!o[f]){$('#'+f).classList.add('err');first=first||$('#'+f)}});if(!o.fotos||!o.fotos.length){const bx=$('#fotos').closest('.in');bx.classList.add('err');first=first||bx}
  if(o.data&&o.hora&&o.inicio){const a=new Date(o.data+'T'+o.hora),b=new Date((o.dataInicio||o.data)+'T'+o.inicio);if(b<a){$('#inicio').classList.add('err');first=first||$('#inicio');toast('Início da atividade está antes da parada. Se começou no dia seguinte, preencha "Data do início".',4500);first.scrollIntoView({behavior:'smooth',block:'center'});return false}}
  if(first){first.scrollIntoView({behavior:'smooth',block:'center'});toast('Preencha os campos obrigatórios (*)');return false}return true}
 
